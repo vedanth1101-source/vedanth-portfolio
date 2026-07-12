@@ -1,6 +1,13 @@
 {
-    "repository": "#",
-    "license": "UNLICENSED",
+    "name": "vedanth-portfolio",
+    "description": "WebGL room and 3D camera showcase portfolio based on Henry Heffernan's design.",
+    "author": "Vedanth M S <vedanth1101@gmail.com>",
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/vedanth1101-source/vedanth-portfolio.git"
+    },
+    "homepage": "https://github.com/vedanth1101-source/vedanth-portfolio#readme",
+    "license": "MIT",
     "scripts": {
         "start": "node server/index.ts",
         "build": "webpack --config ./bundler/webpack.prod.js",

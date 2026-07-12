@@ -1,29 +1,31 @@
-# henryheffernan.com
+# Vedanth Portfolio (Outer Site)
 
-This is one of two repositories created for my portfolio website <a href="https://henryheffernan.com/"><samp>henryheffernan.com</samp></a>. If you are looking for the 2D OS repository you can find it <a href="https://github.com/henryjeff/portfolio-inner-site"><samp>here</samp></a>! Thanks for taking the time to check this out. If you have any questions of comments, feel free to shoot me an email at <samp><a href="mailto:henryheffernan@gmail.com">henryheffernan@gmail.com</a></samp> or you can DM me on twitter <a href="https://twitter.com/henryheffernan"><samp>@henryheffernan</samp></a>.
+An interactive, immersive 3D room and WebGL camera showcase portfolio website. The user sits in front of a retro CRT computer setup inside a detailed 3D room. Clicking on the screen dollies the camera directly into the computer monitor, launching the inner Windows 95 desktop experience.
 
-<br>
+## Tech Stack
+* **3D Engine**: Vanilla Three.js (r137) + custom GLSL vertex/fragment shaders.
+* **Camera Easing**: GSAP / Tween.js for smooth dollying and transitions.
+* **Framework**: React 17 + TypeScript (CRA context).
+* **Styling**: Vanilla CSS.
+* **Build Tools**: Webpack 5.
 
-To setup a dev environment:
+## Local Setup
+1. Clone the repository.
+2. Install dependencies:
+   ```bash
+   npm install
+   ```
+3. Run the development server:
+   ```bash
+   npm run dev
+   ```
+4. Build for production:
+   ```bash
+   npm run build
+   ```
 
-```bash
-# Clone the repository
+## Deployment
+This project is configured to run via a Node.js express server (located in `server/index.ts`) or can be built into a static bundle using `npm run build` and hosted on Vercel, Netlify, or GitHub Pages.
 
-# Install dependencies 
-npm i
-
-# Run the local dev server
-npm run dev
-```
-
-To serve a production build:
-
-```bash
-# Install dependencies if not already done - 'npi i'
-
-# Build for production
-npm run build
-
-# Serve the build using express
-npm start
-```
+## Credits
+This project is based on the amazing, MIT-licensed [Portfolio 2022](https://github.com/henryheffernan/portfolio-website) by [Henry Heffernan](https://github.com/henryheffernan).
