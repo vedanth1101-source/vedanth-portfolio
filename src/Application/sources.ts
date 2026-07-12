@@ -94,6 +94,11 @@ const sources: Resource[] = [
         type: 'audio',
         path: 'audio/cc/type.mp3',
     },
+    {
+        name: 'bootChime',
+        type: 'audio',
+        path: 'audio/boot/boot-chime.mp3',
+    },
 ];
 
 export default sources;

@@ -33,6 +33,9 @@ export default class MonitorScreen extends EventEmitter {
     mouseClickInProgress: boolean;
     dimmingPlane: THREE.Mesh;
     videoTextures: { [key in string]: THREE.VideoTexture };
+    screenContainer: HTMLDivElement;
+    bootOverlay: HTMLDivElement;
+    hasBooted: boolean = false;
 
     constructor() {
         super();
@@ -55,6 +58,9 @@ export default class MonitorScreen extends EventEmitter {
         const maxOffset = this.createTextureLayers();
         this.createEnclosingPlanes(maxOffset);
         this.createPerspectiveDimmer(maxOffset);
+
+        this.createBootOverlay();
+        this.camera.on('enterMonitor', () => this.playBootSequence());
     }
 
     initializeScreenEvents() {
@@ -136,6 +142,8 @@ export default class MonitorScreen extends EventEmitter {
     createIframe() {
         // Create container
         const container = document.createElement('div');
+        this.screenContainer = container; // NEW
+        container.style.position = 'relative'; // Set positioning context
         container.style.width = this.screenSize.width + 'px';
         container.style.height = this.screenSize.height + 'px';
         container.style.opacity = '1';
@@ -492,6 +500,50 @@ export default class MonitorScreen extends EventEmitter {
         newPosition.copy(position);
         newPosition.add(offset);
         return newPosition;
+    }
+
+    createBootOverlay() {
+        const overlay = document.createElement('div');
+        overlay.id = 'boot-overlay';
+        Object.assign(overlay.style, {
+            position: 'absolute',
+            inset: '0',
+            background: '#000',
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            justifyContent: 'center',
+            opacity: '0',
+            pointerEvents: 'none',
+            transition: 'opacity 400ms ease-in-out',
+            zIndex: '10',
+        });
+        overlay.innerHTML = `
+            <div class="vos-wordmark">VedanthOS</div>
+            <div class="vos-progress-track">
+                <div class="vos-progress-fill"></div>
+            </div>
+        `;
+        this.screenContainer.appendChild(overlay);
+        this.bootOverlay = overlay;
+    }
+
+    playBootSequence() {
+        if (this.hasBooted) return; // guard - enterMonitor fires on every hover
+        this.hasBooted = true;
+
+        this.bootOverlay.style.opacity = '1';
+        // read audioManager lazily - it doesn't exist yet at MonitorScreen construction time
+        // @ts-ignore
+        this.application.world.audioManager.playAudio('bootChime', { volume: 0.5 });
+
+        const fill = this.bootOverlay.querySelector('.vos-progress-fill') as HTMLElement;
+        fill.style.transition = 'width 2400ms linear';
+        requestAnimationFrame(() => { fill.style.width = '100%'; });
+
+        setTimeout(() => {
+            this.bootOverlay.style.opacity = '0';
+        }, 2800);
     }
 
     update() {

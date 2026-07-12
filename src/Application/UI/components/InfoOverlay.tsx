@@ -6,7 +6,7 @@ interface InfoOverlayProps {
     visible: boolean;
 }
 
-const NAME_TEXT = 'Henry Heffernan';
+const NAME_TEXT = 'Vedanth M S';
 const TITLE_TEXT = 'Software Engineer';
 const MULTIPLIER = 1;
 

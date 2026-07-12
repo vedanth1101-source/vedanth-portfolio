@@ -183,3 +183,23 @@ br {
         padding-bottom: 32px;
     }
 }
+
+.vos-wordmark {
+    font-family: monospace;
+    font-size: 32px;
+    color: #fff;
+    letter-spacing: 2px;
+    margin-bottom: 24px;
+}
+.vos-progress-track {
+    width: 280px;
+    height: 18px;
+    border: 2px solid #fff;
+    padding: 2px;
+    box-sizing: border-box;
+}
+.vos-progress-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #000080, #1084d0); /* Win95 titlebar blue */
+}
