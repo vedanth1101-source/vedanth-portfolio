@@ -1,11 +1,17 @@
 * {
     margin: 0;
     padding: 0;
+    color-scheme: only light !important;
+}
+
+:root {
+    color-scheme: only light !important;
 }
 
 html,
 body {
     overflow: hidden;
+    color-scheme: only light !important;
 }
 
 .webgl {

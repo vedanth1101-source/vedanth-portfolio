@@ -4,6 +4,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="only light" />
+  <meta name="supported-color-schemes" content="only light" />
   <style>
     body {
       background-color: rgb(0, 0, 0);
@@ -72,9 +74,17 @@
   <meta name="description"
     content="I'm Vedanth, an AI & Software Engineer. Building intelligent systems that solve real world problems.">
 
+  <!--
+    NOTE: og:url and the preview image must point at the live deployed site.
+    Update SITE_URL below to the real origin once deployed
+    (https://vedanth1101-source.github.io/vedanth-portfolio/ or a custom domain),
+    and drop a 1200x630 preview.jpg into static/images/.
+    Link previews on LinkedIn/WhatsApp will be blank until both are correct.
+  -->
+
   <!-- Open Graph / Facebook -->
   <meta property="og:type" content="website">
-  <meta property="og:url" content="https://github.com/vedanth1101-source/vedanth-portfolio">
+  <meta property="og:url" content="https://vedanth1101-source.github.io/vedanth-portfolio/">
   <meta property="og:title" content="Vedanth M S - Software Engineer">
   <meta property="og:description"
     content="I'm Vedanth, an AI & Software Engineer. Building intelligent systems that solve real world problems.">
@@ -82,25 +92,59 @@
   <!-- Twitter -->
   <meta property="twitter:card" content="summary_large_image">
   <meta name="twitter:card" content="summary_large_image">
-  <meta property="twitter:url" content="https://github.com/vedanth1101-source/vedanth-portfolio">
-  <meta name="twitter:url" content="https://github.com/vedanth1101-source/vedanth-portfolio">
+  <meta property="twitter:url" content="https://vedanth1101-source.github.io/vedanth-portfolio/">
+  <meta name="twitter:url" content="https://vedanth1101-source.github.io/vedanth-portfolio/">
   <meta property="twitter:title" content="Vedanth M S - Software Engineer">
   <meta name="twitter:title" content="Vedanth M S - Software Engineer">
   <meta property="twitter:description"
     content="I'm Vedanth, an AI & Software Engineer. Building intelligent systems that solve real world problems.">
-  <meta name="twitter:description"
-    content="I'm Vedanth, an AI & Software Engineer. Building intelligent systems that solve real world problems.">
-  <meta property="twitter:image" content="https://vedanth.dev/images/preview-new.jpg">
-  <meta name="twitter:image" content="https://vedanth.dev/images/preview-new.jpg">
+  <meta property="twitter:image"
+    content="https://vedanth1101-source.github.io/vedanth-portfolio/images/preview.jpg">
+  <meta name="twitter:image"
+    content="https://vedanth1101-source.github.io/vedanth-portfolio/images/preview.jpg">
 
   <!-- Images -->
-  <meta property="og:image" content="https://vedanth.dev/images/preview-new.jpg">
-  <meta property="og:image:secure" content="https://vedanth.dev/images/preview-new.jpg">
+  <meta property="og:image"
+    content="https://vedanth1101-source.github.io/vedanth-portfolio/images/preview.jpg">
+  <meta property="og:image:secure"
+    content="https://vedanth1101-source.github.io/vedanth-portfolio/images/preview.jpg">
 
   <link rel="shortcut icon" href="../static/images/favicon.ico" type="image/x-icon">
 </head>
 
 <body>
+  <!--
+    The site renders entirely into a WebGL canvas, so crawlers and link
+    unfurlers see no text at all. This block gives them something to index
+    and gives no-JS visitors a usable fallback.
+  -->
+  <noscript>
+    <div style="font-family: system-ui, sans-serif; max-width: 40rem; margin: 4rem auto; padding: 0 1.5rem; color: #eee;">
+      <h1>Vedanth M S &mdash; Software Engineer</h1>
+      <p>Backend systems and AI-integrated applications. Final-year Computer Science
+        and Engineering student at SSN College of Engineering, Chennai.</p>
+      <p>This portfolio is an interactive 3D experience and needs JavaScript and WebGL.</p>
+      <h2>Projects</h2>
+      <ul>
+        <li><strong>Sentinel X</strong> &mdash; configurable policy decision engine
+          (Java, Spring Boot, MySQL, Gemini API).</li>
+        <li><strong>BugBuddy</strong> &mdash; AI-powered developer diagnostics platform
+          (Java 21, Spring Boot, Gemini 2.5 Flash).</li>
+        <li><strong>Farm Manager AI</strong> &mdash; agentic farm operations platform
+          (Java, React, SQLite, Ollama, RAG).</li>
+      </ul>
+      <h2>Contact</h2>
+      <ul>
+        <li><a href="mailto:vedanth1101@gmail.com">vedanth1101@gmail.com</a></li>
+        <li><a href="https://linkedin.com/in/vedanth-m-s">LinkedIn</a></li>
+        <li><a href="https://github.com/vedanth1101-source">GitHub</a></li>
+      </ul>
+      <p style="font-size: 0.85rem; opacity: 0.7;">The 3D room and Windows&nbsp;95 window
+        manager are adapted from
+        <a href="https://github.com/henryheffernan/portfolio-website">Henry Heffernan's</a>
+        MIT-licensed portfolio.</p>
+    </div>
+  </noscript>
   <div id="css"></div>
   <div id="webgl"></div>
   <div id="overlay"></div>

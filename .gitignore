@@ -4,3 +4,8 @@ package-lock.json
 *.psd
 
 public/
+.playwright-mcp/
+
+# Working artifacts
+target.png
+*.bak

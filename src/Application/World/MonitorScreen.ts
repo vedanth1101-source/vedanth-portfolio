@@ -5,7 +5,7 @@ import Application from '../Application';
 import Debug from '../Utils/Debug';
 import Resources from '../Utils/Resources';
 import Sizes from '../Utils/Sizes';
-import Camera from '../Camera/Camera';
+import Camera, { CameraKey } from '../Camera/Camera';
 import EventEmitter from '../Utils/EventEmitter';
 
 const SCREEN_SIZE = { w: 1280, h: 1024 };
@@ -32,10 +32,22 @@ export default class MonitorScreen extends EventEmitter {
     inComputer: boolean;
     mouseClickInProgress: boolean;
     dimmingPlane: THREE.Mesh;
+    screenMesh: THREE.Mesh;
+    raycaster: THREE.Raycaster;
     videoTextures: { [key in string]: THREE.VideoTexture };
     screenContainer: HTMLDivElement;
     bootOverlay: HTMLDivElement;
+    iframe: HTMLIFrameElement;
     hasBooted: boolean = false;
+    /**
+     * Leaving the monitor is driven by cursor position, which made it far too
+     * easy to get thrown out of the desktop by a small drift of the mouse or
+     * trackpad mid-read. We wait for the cursor to stay outside the screen for
+     * LEAVE_GRACE_MS before pulling the camera back, and cancel the moment it
+     * comes back over the screen.
+     */
+    leaveTimer: ReturnType<typeof setTimeout> | null = null;
+    static readonly LEAVE_GRACE_MS = 600;
 
     constructor() {
         super();
@@ -51,6 +63,7 @@ export default class MonitorScreen extends EventEmitter {
         this.videoTextures = {};
         this.mouseClickInProgress = false;
         this.shouldLeaveMonitor = false;
+        this.raycaster = new THREE.Raycaster();
 
         // Create screen
         this.initializeScreenEvents();
@@ -61,24 +74,93 @@ export default class MonitorScreen extends EventEmitter {
 
         this.createBootOverlay();
         this.camera.on('enterMonitor', () => this.playBootSequence());
+        this.initializeEscapeToExit();
+    }
+
+    /** Cancel a pending "drifted off the screen" exit. */
+    cancelLeave() {
+        if (this.leaveTimer !== null) {
+            clearTimeout(this.leaveTimer);
+            this.leaveTimer = null;
+        }
+    }
+
+    /** Exit after a grace period, so a momentary drift does not eject the user. */
+    scheduleLeave() {
+        if (this.leaveTimer !== null) return;
+        this.leaveTimer = setTimeout(() => {
+            this.leaveTimer = null;
+            this.leaveMonitor();
+        }, MonitorScreen.LEAVE_GRACE_MS);
+    }
+
+    leaveMonitor() {
+        this.cancelLeave();
+        this.camera.trigger('leftMonitor');
+    }
+
+    /**
+     * Escape pulls the camera back out of the monitor. The keydown is listened
+     * for on this document and, separately, forwarded up from inside the iframe
+     * by the message bridge in createIframe() — otherwise focus inside the
+     * desktop would swallow it.
+     */
+    initializeEscapeToExit() {
+        const onKeyDown = (event: KeyboardEvent) => {
+            if (event.key !== 'Escape') return;
+            const inMonitor =
+                this.camera.currentKeyframe === CameraKey.MONITOR ||
+                this.camera.targetKeyframe === CameraKey.MONITOR;
+            if (!inMonitor) return;
+            this.leaveMonitor();
+        };
+        document.addEventListener('keydown', onKeyDown, false);
     }
 
     initializeScreenEvents() {
         document.addEventListener(
             'mousemove',
             (event) => {
-                // @ts-ignore
-                const id = event.target.id;
-                if (id === 'computer-screen') {
-                    // @ts-ignore
-                    event.inComputer = true;
+                // Detect whether cursor is over the monitor screen by raycasting
+                // against the invisible GL occlusion plane (screenMesh).
+                // This works regardless of pointer-events on the iframe.
+                let overScreen = false;
+                if (this.screenMesh) {
+                    const sizes = this.application.sizes;
+                    // Normalise to [-1, +1]
+                    const ndcX =  (event.clientX / sizes.width)  * 2 - 1;
+                    const ndcY = -(event.clientY / sizes.height) * 2 + 1;
+                    this.raycaster.setFromCamera(
+                        { x: ndcX, y: ndcY },
+                        this.camera.instance
+                    );
+                    const hits = this.raycaster.intersectObject(this.screenMesh);
+                    overScreen = hits.length > 0;
                 }
 
-                // @ts-ignore
-                this.inComputer = event.inComputer;
+                const anyEvent = event as any;
+                if (overScreen) {
+                    try {
+                        anyEvent.inComputer = true;
+                    } catch (e) {
+                        Object.defineProperty(event, 'inComputer', {
+                            value: true,
+                            configurable: true,
+                            writable: true
+                        });
+                    }
+                }
+
+                this.inComputer = overScreen;
 
                 if (this.inComputer && !this.prevInComputer) {
+                    this.cancelLeave();
                     this.camera.trigger('enterMonitor');
+                }
+
+                // Cursor came back over the screen — abandon any pending exit.
+                if (this.inComputer) {
+                    this.cancelLeave();
                 }
 
                 if (
@@ -86,7 +168,7 @@ export default class MonitorScreen extends EventEmitter {
                     this.prevInComputer &&
                     !this.mouseClickInProgress
                 ) {
-                    this.camera.trigger('leftMonitor');
+                    this.scheduleLeave();
                 }
 
                 if (
@@ -108,8 +190,7 @@ export default class MonitorScreen extends EventEmitter {
         document.addEventListener(
             'mousedown',
             (event) => {
-                // @ts-ignore
-                this.inComputer = event.inComputer;
+                this.inComputer = (event as any).inComputer;
                 this.application.mouse.trigger('mousedown', [event]);
 
                 this.mouseClickInProgress = true;
@@ -120,12 +201,11 @@ export default class MonitorScreen extends EventEmitter {
         document.addEventListener(
             'mouseup',
             (event) => {
-                // @ts-ignore
-                this.inComputer = event.inComputer;
+                this.inComputer = (event as any).inComputer;
                 this.application.mouse.trigger('mouseup', [event]);
 
                 if (this.shouldLeaveMonitor) {
-                    this.camera.trigger('leftMonitor');
+                    this.leaveMonitor();
                     this.shouldLeaveMonitor = false;
                 }
 
@@ -151,18 +231,22 @@ export default class MonitorScreen extends EventEmitter {
 
         // Create iframe
         const iframe = document.createElement('iframe');
+        this.iframe = iframe;
 
         // Bubble mouse move events to the main application, so we can affect the camera
         iframe.onload = () => {
             if (iframe.contentWindow) {
                 window.addEventListener('message', (event) => {
+                    if (!event.data || typeof event.data !== 'object' || !['mousemove', 'keydown', 'keyup'].includes(event.data.type)) {
+                        return;
+                    }
+
                     var evt = new CustomEvent(event.data.type, {
                         bubbles: true,
                         cancelable: false,
                     });
 
-                    // @ts-ignore
-                    evt.inComputer = true;
+                    (evt as any).inComputer = true;
                     if (event.data.type === 'mousemove') {
                         var clRect = iframe.getBoundingClientRect();
                         const { top, left, width, height } = clRect;
@@ -190,29 +274,30 @@ export default class MonitorScreen extends EventEmitter {
             }
         };
 
-        // Set iframe attributes
-        // PROD
-        iframe.src = 'https://os.henryheffernan.com/';
-        /**
-         * Use dev server is query params are present
-         *
-         * Warning: This will not work unless the dev server is running on localhost:3000
-         * Also running the dev server causes browsers to freak out over unsecure connections
-         * in the iframe, so it will flag a ton of issues.
-         */
+        // Choose iframe source based on environment
         const urlParams = new URLSearchParams(window.location.search);
-        if (urlParams.has('dev')) {
-            iframe.src = 'http://localhost:3000/';
+        const isLocal = window.location.hostname === 'localhost' || 
+                        window.location.hostname === '127.0.0.1' || 
+                        window.location.hostname.startsWith('192.168.') ||
+                        window.location.hostname.startsWith('10.') ||
+                        window.location.hostname.startsWith('172.');
+
+        if (urlParams.has('dev') || (isLocal && !urlParams.has('prod'))) {
+            iframe.src = `http://${window.location.hostname}:3000/vedanth-portfolio-desktop/?t=${Date.now()}`;
+        } else {
+            iframe.src = 'https://vedanth1101-source.github.io/vedanth-portfolio-desktop/';
         }
         iframe.style.width = this.screenSize.width + 'px';
         iframe.style.height = this.screenSize.height + 'px';
         iframe.style.padding = IFRAME_PADDING + 'px';
         iframe.style.boxSizing = 'border-box';
-        iframe.style.opacity = '1';
+        iframe.style.opacity = '0';
+        iframe.style.pointerEvents = 'none';
+        iframe.style.setProperty('color-scheme', 'only light', 'important');
         iframe.className = 'jitter';
         iframe.id = 'computer-screen';
         iframe.frameBorder = '0';
-        iframe.title = 'HeffernanOS';
+        iframe.title = 'VedanthOS';
 
         // Add iframe to container
         container.appendChild(iframe);
@@ -257,6 +342,9 @@ export default class MonitorScreen extends EventEmitter {
         mesh.position.copy(object.position);
         mesh.rotation.copy(object.rotation);
         mesh.scale.copy(object.scale);
+
+        // Store reference so the raycaster can hit-test against it
+        this.screenMesh = mesh;
 
         // Add to gl scene
         this.scene.add(mesh);
@@ -529,7 +617,13 @@ export default class MonitorScreen extends EventEmitter {
     }
 
     playBootSequence() {
-        if (this.hasBooted) return; // guard - enterMonitor fires on every hover
+        if (this.hasBooted) {
+            if (this.iframe) {
+                this.iframe.style.opacity = '1';
+                this.iframe.style.pointerEvents = 'auto';
+            }
+            return;
+        }
         this.hasBooted = true;
 
         this.bootOverlay.style.opacity = '1';
@@ -543,6 +637,11 @@ export default class MonitorScreen extends EventEmitter {
 
         setTimeout(() => {
             this.bootOverlay.style.opacity = '0';
+            if (this.iframe) {
+                this.iframe.style.transition = 'opacity 400ms ease-in-out';
+                this.iframe.style.opacity = '1';
+                this.iframe.style.pointerEvents = 'auto';
+            }
         }, 2800);
     }
 

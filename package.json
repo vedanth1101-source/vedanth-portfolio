@@ -6,11 +6,13 @@
         "type": "git",
         "url": "git+https://github.com/vedanth1101-source/vedanth-portfolio.git"
     },
-    "homepage": "https://github.com/vedanth1101-source/vedanth-portfolio#readme",
+    "homepage": "https://vedanth1101-source.github.io/vedanth-portfolio",
     "license": "MIT",
     "scripts": {
         "start": "node server/index.ts",
         "build": "webpack --config ./bundler/webpack.prod.js",
+        "predeploy": "npm run build",
+        "deploy": "gh-pages -d public",
         "dev": "webpack serve --config ./bundler/webpack.dev.js"
     },
     "dependencies": {
@@ -60,6 +62,7 @@
         "@types/react": "^17.0.43",
         "@types/react-dom": "^17.0.14",
         "@types/stats.js": "^0.17.0",
-        "@types/three": "^0.138.0"
+        "@types/three": "^0.138.0",
+        "gh-pages": "^6.3.0"
     }
 }

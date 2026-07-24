@@ -44,9 +44,8 @@ export default class Application {
 
         instance = this;
 
-        // Global access
         //@ts-ignore
-        // window.Application = this;
+        window.Application = this;
 
         // Setup
         this.debug = new Debug();
