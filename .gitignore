@@ -1,0 +1,14 @@
+node_modules
+package-lock.json
+.DS_Store
+*.psd
+
+public/
+.playwright-mcp/
+
+# Working artifacts
+target.png
+*.bak
+
+# stray backup of the original upstream git objects
+.git_backup/
