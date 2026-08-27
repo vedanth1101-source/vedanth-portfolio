@@ -1,44 +1,75 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 // import eventBus from '../EventBus';
 import { motion } from 'framer-motion';
 import UIEventBus from '../EventBus';
 
-const HELP_TEXT = 'Click anywhere to begin';
+const BEGIN_TEXT = 'Click anywhere to begin';
+const ENTER_TEXT = 'Hover over the monitor to enter';
+
+type Phase = 'begin' | 'enter';
 
 type HelpPromptProps = {};
 
 const HelpPrompt: React.FC<HelpPromptProps> = () => {
     const [helpText, setHelpText] = useState('');
     const [visible, setVisible] = useState(true);
+    const [phase, setPhase] = useState<Phase>('begin');
     const visRef = useRef(visible);
+    const phaseRef = useRef(phase);
 
-    const typeHelpText = (i: number, curText: string) => {
-        if (i < HELP_TEXT.length && visRef.current) {
+    // Type `text` one character at a time, playing the keyboard click sound
+    // per character (via the _AUTO_ postMessage the audio layer listens for).
+    // Bails out if the prompt has hidden or the phase has moved on, so a
+    // click landing mid-type does not leave two loops writing at once.
+    const typeText = (
+        text: string,
+        i: number,
+        curText: string,
+        forPhase: Phase
+    ) => {
+        if (i < text.length && visRef.current && phaseRef.current === forPhase) {
             setTimeout(() => {
+                if (!visRef.current || phaseRef.current !== forPhase) return;
                 window.postMessage(
-                    { type: 'keydown', key: `_AUTO_${HELP_TEXT[i]}` },
+                    { type: 'keydown', key: `_AUTO_${text[i]}` },
                     '*'
                 );
 
-                setHelpText(curText + HELP_TEXT[i]);
-                typeHelpText(i + 1, curText + HELP_TEXT[i]);
+                setHelpText(curText + text[i]);
+                typeText(text, i + 1, curText + text[i], forPhase);
             }, Math.random() * 120 + 50);
         }
     };
 
-    // make a document listener to listen to clicks
-
     useEffect(() => {
         setTimeout(() => {
-            typeHelpText(0, '');
+            typeText(BEGIN_TEXT, 0, '', 'begin');
         }, 500);
-        document.addEventListener('mousedown', () => {
-            setVisible(false);
-        });
+
+        // First click starts the experience; swap the prompt to point people
+        // at the monitor rather than hiding it — entering is a hover, which is
+        // not discoverable on its own.
+        const onMouseDown = () => {
+            if (phaseRef.current === 'begin') {
+                setPhase('enter');
+            }
+        };
+        document.addEventListener('mousedown', onMouseDown);
+
         UIEventBus.on('enterMonitor', () => {
             setVisible(false);
         });
     }, []);
+
+    useEffect(() => {
+        phaseRef.current = phase;
+        if (phase === 'enter') {
+            setHelpText('');
+            setTimeout(() => {
+                typeText(ENTER_TEXT, 0, '', 'enter');
+            }, 150);
+        }
+    }, [phase]);
 
     useEffect(() => {
         if (visible == false) {
